@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YukTarqat — Semichka va Yeryong'oq hisobi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🌻</div>
+        <div>
+          <h1>Semichka &amp; Yeryong'oq</h1>
+          <p class="subtitle">1 ta sexdan kirim, do'konlar hisobi, qarz va lokatsiya</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-warning" id="btnAddFactoryReceive">
+          <span>+ Sexdan yuk olish</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="btnAddDelivery">
+          <span>+ Yuk berish</span>
+        </button>
+        <button type="button" class="btn btn-success" id="btnAddPayment">
+          <span>+ To'lov olish</span>
+        </button>
+        <button type="button" class="btn btn-outline" id="btnAddShop">
+          <span>+ Yangi do'kon</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="stats-grid" aria-label="Umumiy ko'rsatkichlar">
+      <article class="stat-card">
+        <div class="stat-label">Jami do'konlar</div>
+        <div class="stat-value" id="statTotalShops">0</div>
+        <div class="stat-sub" id="statDebtorShops">0 ta qarzdor</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-label">Sexdan olingan yuk</div>
+        <div class="stat-value text-warning" id="statTotalFactoryReceived">0 so'm</div>
+        <div class="stat-sub" id="statTodayFactoryReceived">Bugun: 0 so'm</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-label">Do'konlarga berilgan yuk</div>
+        <div class="stat-value" id="statTotalDelivered">0 so'm</div>
+        <div class="stat-sub" id="statTodayDelivered">Bugun: 0 so'm</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-label">Jami undirilgan pul</div>
+        <div class="stat-value text-success" id="statTotalPaid">0 so'm</div>
+        <div class="stat-sub" id="statTodayPaid">Bugun: 0 so'm</div>
+      </article>
+      <article class="stat-card stat-card-debt">
+        <div class="stat-label">Jami qolgan qarz</div>
+        <div class="stat-value text-danger" id="statTotalDebt">0 so'm</div>
+        <div class="stat-sub">Barcha do'konlar bo'yicha</div>
+      </article>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" aria-label="Asosiy bo'limlar">
+      <button type="button" class="tab-btn active" data-tab="shops">Do'konlar va Qarzlar</button>
+      <button type="button" class="tab-btn" data-tab="factory">Sex hisobi va Qoldiq</button>
+      <button type="button" class="tab-btn" data-tab="transactions">Yuk va To'lovlar tarixi</button>
+      <button type="button" class="tab-btn" data-tab="backup">Hisobot va Zaxira</button>
+    </nav>
+
+    <!-- Tab 1: Shops -->
+    <main>
+      <section class="tab-panel active" id="tab-shops">
+        <div class="toolbar">
+          <div class="search-box">
+            <input
+              type="search"
+              id="shopSearch"
+              placeholder="Do'kon nomi, egasi, telefon yoki manzil bo'yicha qidirish..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="filter-group">
+            <select id="shopFilter">
+              <option value="all">Barcha do'konlar</option>
+              <option value="debtors">Faqat qarzdorlar</option>
+              <option value="clear">Qarzi yo'qlar</option>
+              <option value="with-location">Lokatsiyasi borlar</option>
+            </select>
+            <select id="shopSort">
+              <option value="debt-desc">Qarzi ko'pdan kamga</option>
+              <option value="name-asc">Nomi bo'yicha (A-Z)</option>
+              <option value="recent">Oxirgi faollik bo'yicha</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="shopsEmptyState" class="empty-state hidden">
+          <div class="empty-icon">🏪</div>
+          <h3>Hozircha do'konlar kiritilmagan</h3>
+          <p>Yuk tarqatadigan do'konlaringizni qo'shing: telefon raqami, lokatsiyasi va qarz hisobi bir joyda saqlanadi.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-primary" id="btnEmptyAddShop">+ Birinchi do'konni qo'shish</button>
+            <button type="button" class="btn btn-outline" id="btnLoadDemo">Namuna ma'lumotlarni yuklash</button>
+          </div>
+        </div>
+
+        <div class="shops-grid" id="shopsGrid"></div>
+      </section>
+
+      <!-- Tab 2: Factory (Single Sex) Receipts -->
+      <section class="tab-panel" id="tab-factory">
+        <div class="factory-header-bar">
+          <div>
+            <strong id="singleFactoryTitle">Sex: Asosiy Sex</strong>
+            <span class="hint"> (Bitta sex bilan ishlash rejimi)</span>
+          </div>
+          <div class="factory-header-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="btnRenameFactory">✏️ Sex nomini o'zgartirish</button>
+            <button type="button" class="btn btn-warning btn-sm" id="btnTabFactoryReceive">+ Sexdan yuk olish</button>
+            <button type="button" class="btn btn-success btn-sm" id="btnTabFactoryPay">+ Sexga to'lov</button>
+          </div>
+        </div>
+
+        <div class="product-balance-grid" aria-label="Semichka va Yeryong'oq qoldig'i">
+          <article class="product-card">
+            <div class="product-card-head">
+              <span class="product-badge">🌻 Semichka</span>
+              <span class="product-rem" id="semichkaRem">Qoldiq: 0</span>
+            </div>
+            <div class="product-card-nums">
+              <div><span class="text-muted">Sexdan olingan</span><strong id="semichkaIn">0</strong></div>
+              <div><span class="text-muted">Do'konlarga berilgan</span><strong id="semichkaOut">0</strong></div>
+            </div>
+          </article>
+          <article class="product-card">
+            <div class="product-card-head">
+              <span class="product-badge">🥜 Yeryong'oq</span>
+              <span class="product-rem" id="yeryongoqRem">Qoldiq: 0</span>
+            </div>
+            <div class="product-card-nums">
+              <div><span class="text-muted">Sexdan olingan</span><strong id="yeryongoqIn">0</strong></div>
+              <div><span class="text-muted">Do'konlarga berilgan</span><strong id="yeryongoqOut">0</strong></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="stats-grid factory-stats-grid">
+          <article class="stat-card">
+            <div class="stat-label">Sexdan jami olingan tovar</div>
+            <div class="stat-value text-warning" id="facStatReceived">0 so'm</div>
+            <div class="stat-sub" id="facStatTotalQty">0 birlik mahsulot</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-label">Sexga to'langan pul</div>
+            <div class="stat-value text-success" id="facStatPaid">0 so'm</div>
+            <div class="stat-sub" id="facStatTodayReceived">Bugun olingan: 0 so'm</div>
+          </article>
+          <article class="stat-card stat-card-debt">
+            <div class="stat-label">Sexga qolgan qarz</div>
+            <div class="stat-value text-danger" id="facStatDebt">0 so'm</div>
+            <div class="stat-sub" id="facStatDebtSub">Asosiy Sex bo'yicha</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-label">Tovar aylanmasi farqi</div>
+            <div class="stat-value" id="facStatDiff">0 so'm</div>
+            <div class="stat-sub">Olingan − Do'konlarga berilgan</div>
+          </article>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <input
+              type="search"
+              id="factorySearch"
+              placeholder="Mahsulot yoki izoh bo'yicha qidirish..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="filter-group">
+            <select id="factoryTypeFilter">
+              <option value="all">Barcha amallar</option>
+              <option value="receive">Faqat yuk olish</option>
+              <option value="pay">Faqat sexga to'lov</option>
+            </select>
+            <input type="date" id="factoryDateFilter" title="Sana bo'yicha filtr" />
+            <button type="button" class="btn btn-ghost btn-sm" id="btnClearFactoryDate">Sanani tozalash</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-header">
+            <h3>📦 Mahsulotlar kesimida (Qancha tovar olindi va qancha tarqatildi)</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mahsulot nomi</th>
+                  <th class="text-right">Sexdan olingan (miqdor)</th>
+                  <th class="text-right">Sexdan olingan (summa)</th>
+                  <th class="text-right">Do'konlarga berilgan (miqdor)</th>
+                  <th class="text-right">Do'konlarga berilgan (summa)</th>
+                  <th class="text-right">Qoldiq (miqdor)</th>
+                </tr>
+              </thead>
+              <tbody id="productSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <h3 class="section-title">Sexdan olingan yuklar va to'lovlar tarixi</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Sana</th>
+                <th>Turi</th>
+                <th>Mahsulotlar / Tafsilot</th>
+                <th class="text-right">Summa</th>
+                <th class="text-right">Amal</th>
+              </tr>
+            </thead>
+            <tbody id="factoryTableBody"></tbody>
+          </table>
+        </div>
+        <div id="factoryEmptyState" class="empty-state hidden">
+          <div class="empty-icon">🏭</div>
+          <h3>Hali sexdan olingan yuklar kiritilmagan</h3>
+          <p>Sexdan qancha Semichka va Yeryong'oq olganingiz, narxi va sexga bergan pulingizni kiriting.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-warning" id="btnEmptyFactoryReceive">+ Sexdan birinchi yukni kiritish</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Transactions -->
+      <section class="tab-panel" id="tab-transactions">
+        <div class="toolbar">
+          <div class="search-box">
+            <input
+              type="search"
+              id="txSearch"
+              placeholder="Do'kon nomi, mahsulot yoki izoh bo'yicha qidirish..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="filter-group">
+            <select id="txTypeFilter">
+              <option value="all">Barcha amallar</option>
+              <option value="delivery">Faqat yuk berish</option>
+              <option value="payment">Faqat to'lovlar</option>
+            </select>
+            <input type="date" id="txDateFilter" title="Sana bo'yicha filtr" />
+            <button type="button" class="btn btn-ghost btn-sm" id="btnClearTxDate">Sanani tozalash</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Sana</th>
+                <th>Do'kon</th>
+                <th>Turi</th>
+                <th>Tafsilot / Mahsulotlar</th>
+                <th class="text-right">Summa</th>
+                <th class="text-right">Amallar</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody"></tbody>
+          </table>
+        </div>
+        <div id="txEmptyState" class="empty-state hidden">
+          <div class="empty-icon">📦</div>
+          <h3>Hali yuk berish yoki to'lov kiritilmagan</h3>
+          <p>Yuqoridagi "+ Yuk berish" yoki "+ To'lov olish" tugmalari orqali amallarni qo'shing.</p>
+        </div>
+      </section>
+
+      <!-- Tab 3: Backup & Reports -->
+      <section class="tab-panel" id="tab-backup">
+        <div class="backup-grid">
+          <div class="card">
+            <h3>📊 Excel (CSV) hisobot</h3>
+            <p>Barcha do'konlar ro'yxati, telefon raqamlari, lokatsiyalari va joriy qarz qoldig'ini Excelda ochiladigan CSV fayl qilib yuklab oling.</p>
+            <div class="card-actions">
+              <button type="button" class="btn btn-primary" id="btnExportCsv">Do'konlar va Qarzlar (CSV)</button>
+              <button type="button" class="btn btn-outline" id="btnExportTxCsv">Amallar tarixi (CSV)</button>
+              <button type="button" class="btn btn-outline" id="btnExportFactoryCsv">Sexdan olingan yuklar (CSV)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>💾 Zaxira nusxa (JSON)</h3>
+            <p>Ma'lumotlar ushbu qurilmadagi brauzerda saqlanadi. Boshqa telefon yoki kompyuterga o'tkazish uchun zaxira fayl oling.</p>
+            <div class="card-actions">
+              <button type="button" class="btn btn-success" id="btnExportJson">Zaxira nusxa yuklab olish</button>
+              <label class="btn btn-outline file-label">
+                Fayldan tiklash (Import)
+                <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>⚠️ Ma'lumotlarni boshqarish</h3>
+            <p>Sinov uchun namuna do'konlarni qo'shishingiz yoki barcha ma'lumotlarni tozalashingiz mumkin.</p>
+            <div class="card-actions">
+              <button type="button" class="btn btn-outline" id="btnLoadDemoTab">Namuna ma'lumot qo'shish</button>
+              <button type="button" class="btn btn-danger-outline" id="btnResetAll">Barchasini tozalash</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Shop Detail / Ledger -->
+  <div class="modal-backdrop hidden" id="modalShopDetail" role="dialog" aria-modal="true" aria-labelledby="detailShopName">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="detailShopName">Do'kon nomi</h2>
+          <p class="subtitle" id="detailShopMeta"></p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modalShopDetail" aria-label="Yopish">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-info-bar" id="detailInfoBar"></div>
+
+        <div class="detail-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btnDetailDelivery">+ Yuk berish</button>
+          <button type="button" class="btn btn-success btn-sm" id="btnDetailPayment">+ To'lov olish</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnDetailCopySummary">📋 Qarz hisobini nusxalash</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnDetailEditShop">✏️ Tahrirlash</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" id="btnDetailDeleteShop">🗑️ O'chirish</button>
+        </div>
+
+        <h3 class="section-title">Do'kon bilan bo'lgan amallar tarixi</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Sana</th>
+                <th>Turi</th>
+                <th>Tafsilot</th>
+                <th class="text-right">Yuk (+)</th>
+                <th class="text-right">To'lov (-)</th>
+                <th class="text-right">Amal</th>
+              </tr>
+            </thead>
+            <tbody id="detailTxBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Shop -->
+  <div class="modal-backdrop hidden" id="modalShop" role="dialog" aria-modal="true" aria-labelledby="modalShopTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalShopTitle">Yangi do'kon qo'shish</h2>
+        <button type="button" class="icon-btn" data-close-modal="modalShop" aria-label="Yopish">&times;</button>
+      </div>
+      <form id="formShop" class="modal-body">
+        <input type="hidden" id="shopId" />
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="shopName">Do'kon nomi <span class="req">*</span></label>
+            <input type="text" id="shopName" required placeholder="Masalan: Baraka Market" />
+          </div>
+          <div class="form-field">
+            <label for="shopOwner">Egasi / Mas'ul shaxs</label>
+            <input type="text" id="shopOwner" placeholder="Masalan: Akmal aka" />
+          </div>
+          <div class="form-field">
+            <label for="shopPhone">Telefon raqami <span class="req">*</span></label>
+            <input type="tel" id="shopPhone" required placeholder="+998 90 123 45 67" />
+          </div>
+          <div class="form-field">
+            <label for="shopPhone2">Qo'shimcha raqam</label>
+            <input type="tel" id="shopPhone2" placeholder="+998 93 765 43 21" />
+          </div>
+          <div class="form-field full">
+            <label for="shopAddress">Manzil / Mo'ljal</label>
+            <input type="text" id="shopAddress" placeholder="Masalan: Chilonzor 9-kvartal, 14-uy yonida" />
+          </div>
+          <div class="form-field full">
+            <label for="shopLocation">Lokatsiya (GPS koordinata yoki Google/Yandex Maps havolasi)</label>
+            <div class="input-with-btn">
+              <input type="text" id="shopLocation" placeholder="41.2995, 69.2401 yoki https://maps.google.com/..." />
+              <button type="button" class="btn btn-outline btn-sm" id="btnGetGps">📍 Hozirgi GPS</button>
+            </div>
+            <small class="hint" id="gpsHint">Do'kon oldida turganingizda "Hozirgi GPS" tugmasini bosing yoki xarita havolasini qo'ying.</small>
+          </div>
+          <div class="form-field" id="initialDebtFieldWrap">
+            <label for="shopInitialDebt">Boshlang'ich eski qarz (so'm)</label>
+            <input type="number" id="shopInitialDebt" min="0" step="any" value="0" />
+          </div>
+          <div class="form-field">
+            <label for="shopNotes">Izoh</label>
+            <input type="text" id="shopNotes" placeholder="Masalan: Ertalab 9:00 da ochiladi" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalShop">Bekor qilish</button>
+          <button type="submit" class="btn btn-primary">Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Delivery -->
+  <div class="modal-backdrop hidden" id="modalDelivery" role="dialog" aria-modal="true" aria-labelledby="modalDeliveryTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="modalDeliveryTitle">Yuk berish (Nakladnoy)</h2>
+        <button type="button" class="icon-btn" data-close-modal="modalDelivery" aria-label="Yopish">&times;</button>
+      </div>
+      <form id="formDelivery" class="modal-body">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="deliveryShop">Do'konni tanlang <span class="req">*</span></label>
+            <select id="deliveryShop" required></select>
+          </div>
+          <div class="form-field">
+            <label for="deliveryDate">Sana <span class="req">*</span></label>
+            <input type="date" id="deliveryDate" required />
+          </div>
+        </div>
+
+        <div class="items-section">
+          <div class="items-header">
+            <h3>Semichka va Yeryong'oq miqdori hamda narxi</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="btnAddItemRow">+ Boshqa tur qo'shish</button>
+          </div>
+          <div id="deliveryItemsList" class="items-list"></div>
+          <small class="hint">Qaysi mahsulotni bermagan bo'lsangiz, miqdorini bo'sh qoldiring. Oxirgi sotish narxi avtomatik eslab qolinadi.</small>
+        </div>
+
+        <div class="delivery-totals">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="deliveryManualTotal">Yoki umumiy yuk summasi (so'm)</label>
+              <input type="number" id="deliveryManualTotal" min="0" step="any" placeholder="Mahsulot yozmasangiz shu yerga kiriting" />
+              <small class="hint">Agar yuqorida mahsulot narxlari kiritilsa, jami summa avtomatik hisoblanadi.</small>
+            </div>
+            <div class="form-field">
+              <label for="deliveryPaidNow">Joyida berilgan to'lov (so'm)</label>
+              <input type="number" id="deliveryPaidNow" min="0" step="any" value="0" />
+            </div>
+            <div class="form-field">
+              <label for="deliveryPayMethod">To'lov turi (agar joyida to'lasa)</label>
+              <select id="deliveryPayMethod">
+                <option value="Naqd">Naqd pul</option>
+                <option value="Karta / Click / Payme">Karta / Click / Payme</option>
+                <option value="Pul o'tkazma">Pul o'tkazma</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="deliveryNote">Izoh</label>
+              <input type="text" id="deliveryNote" placeholder="Masalan: Keyingi haftaga to'laydi" />
+            </div>
+          </div>
+
+          <div class="summary-strip">
+            <div>Jami yuk: <strong id="calcDeliveryTotal">0 so'm</strong></div>
+            <div>Joyida to'landi: <strong class="text-success" id="calcDeliveryPaid">0 so'm</strong></div>
+            <div>Qarzga qo'shiladi: <strong class="text-danger" id="calcDeliveryDebt">0 so'm</strong></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalDelivery">Bekor qilish</button>
+          <button type="submit" class="btn btn-primary">Yukni saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Payment -->
+  <div class="modal-backdrop hidden" id="modalPayment" role="dialog" aria-modal="true" aria-labelledby="modalPaymentTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalPaymentTitle">To'lov qabul qilish (Qarz uzish)</h2>
+        <button type="button" class="icon-btn" data-close-modal="modalPayment" aria-label="Yopish">&times;</button>
+      </div>
+      <form id="formPayment" class="modal-body">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label for="paymentShop">Do'konni tanlang <span class="req">*</span></label>
+            <select id="paymentShop" required></select>
+            <small class="hint" id="paymentCurrentDebtHint">Joriy qarz: 0 so'm</small>
+          </div>
+          <div class="form-field">
+            <label for="paymentAmount">To'lov summasi (so'm) <span class="req">*</span></label>
+            <div class="input-with-btn">
+              <input type="number" id="paymentAmount" min="1" step="any" required placeholder="500000" />
+              <button type="button" class="btn btn-outline btn-sm" id="btnPayFullDebt">To'liq qarz</button>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="paymentDate">Sana <span class="req">*</span></label>
+            <input type="date" id="paymentDate" required />
+          </div>
+          <div class="form-field">
+            <label for="paymentMethod">To'lov turi</label>
+            <select id="paymentMethod">
+              <option value="Naqd">Naqd pul</option>
+              <option value="Karta / Click / Payme">Karta / Click / Payme</option>
+              <option value="Pul o'tkazma">Pul o'tkazma</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="paymentNote">Izoh</label>
+            <input type="text" id="paymentNote" placeholder="Masalan: Qisman to'lov" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalPayment">Bekor qilish</button>
+          <button type="submit" class="btn btn-success">To'lovni saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Factory Receive (Sexdan yuk olish) -->
+  <div class="modal-backdrop hidden" id="modalFactoryReceive" role="dialog" aria-modal="true" aria-labelledby="modalFactoryReceiveTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalFactoryReceiveTitle">Sexdan yuk olish (Kirim)</h2>
+          <p class="subtitle" id="modalFactoryReceiveSub">Sex: Asosiy Sex</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modalFactoryReceive" aria-label="Yopish">&times;</button>
+      </div>
+      <form id="formFactoryReceive" class="modal-body">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label for="factoryReceiveDate">Sana <span class="req">*</span></label>
+            <input type="date" id="factoryReceiveDate" required />
+          </div>
+        </div>
+
+        <div class="items-section">
+          <div class="items-header">
+            <h3>Semichka va Yeryong'oq miqdori hamda narxi</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="btnAddFactoryItemRow">+ Boshqa tur qo'shish</button>
+          </div>
+          <div id="factoryItemsList" class="items-list"></div>
+          <small class="hint">Qaysi mahsulotni olmagan bo'lsangiz, miqdorini bo'sh qoldiring (yoki 0). Oxirgi narx avtomatik eslab qolinadi.</small>
+        </div>
+
+        <div class="delivery-totals">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="factoryManualTotal">Yoki umumiy yuk summasi (so'm)</label>
+              <input type="number" id="factoryManualTotal" min="0" step="any" placeholder="Mahsulot narxini yozmasangiz shu yerga kiriting" />
+              <small class="hint">Yuqorida mahsulot narxlari kiritilsa, jami summa avtomatik hisoblanadi.</small>
+            </div>
+            <div class="form-field">
+              <label for="factoryPaidNow">Sexga joyida berilgan pul (so'm)</label>
+              <input type="number" id="factoryPaidNow" min="0" step="any" value="0" />
+            </div>
+            <div class="form-field">
+              <label for="factoryPayMethod">To'lov turi</label>
+              <select id="factoryPayMethod">
+                <option value="Naqd">Naqd pul</option>
+                <option value="Karta / Click / Payme">Karta / Click / Payme</option>
+                <option value="Pul o'tkazma">Pul o'tkazma</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="factoryReceiveNote">Izoh</label>
+              <input type="text" id="factoryReceiveNote" placeholder="Masalan: Ertalabki partiya" />
+            </div>
+          </div>
+
+          <div class="summary-strip">
+            <div>Jami olingan yuk: <strong id="calcFactoryTotal">0 so'm</strong></div>
+            <div>Sexga to'landi: <strong class="text-success" id="calcFactoryPaid">0 so'm</strong></div>
+            <div>Sexga qarz: <strong class="text-danger" id="calcFactoryDebt">0 so'm</strong></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalFactoryReceive">Bekor qilish</button>
+          <button type="submit" class="btn btn-warning">Kirimni saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Factory Pay (Sexga to'lov) -->
+  <div class="modal-backdrop hidden" id="modalFactoryPay" role="dialog" aria-modal="true" aria-labelledby="modalFactoryPayTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalFactoryPayTitle">Sexga to'lov qilish</h2>
+          <p class="subtitle" id="modalFactoryPaySub">Sex: Asosiy Sex</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="modalFactoryPay" aria-label="Yopish">&times;</button>
+      </div>
+      <form id="formFactoryPay" class="modal-body">
+        <div class="form-grid">
+          <div class="form-field full">
+            <div class="summary-strip" style="margin-top:0;">
+              <span>Sexga joriy qarz:</span>
+              <strong class="text-danger" id="factoryPayDebtHint">0 so'm</strong>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="factoryPayAmount">To'lov summasi (so'm) <span class="req">*</span></label>
+            <div class="input-with-btn">
+              <input type="number" id="factoryPayAmount" min="1" step="any" required placeholder="1000000" />
+              <button type="button" class="btn btn-outline btn-sm" id="btnPayFullFactoryDebt">To'liq qarz</button>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="factoryPayDate">Sana <span class="req">*</span></label>
+            <input type="date" id="factoryPayDate" required />
+          </div>
+          <div class="form-field">
+            <label for="factoryPayOnlyMethod">To'lov turi</label>
+            <select id="factoryPayOnlyMethod">
+              <option value="Naqd">Naqd pul</option>
+              <option value="Karta / Click / Payme">Karta / Click / Payme</option>
+              <option value="Pul o'tkazma">Pul o'tkazma</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="factoryPayNote">Izoh</label>
+            <input type="text" id="factoryPayNote" placeholder="Masalan: Haftalik hisob-kitob" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalFactoryPay">Bekor qilish</button>
+          <button type="submit" class="btn btn-success">To'lovni saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
